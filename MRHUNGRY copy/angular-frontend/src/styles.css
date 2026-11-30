@@ -1,0 +1,404 @@
+:root {
+  color-scheme: dark;
+  --mh-gold: #d8b36a;
+  --mh-gold-soft: #f0d69b;
+  --mh-bg: #100d09;
+  --mh-panel: #19140f;
+  --mh-line: rgba(216, 179, 106, 0.24);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #17120d;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #6f542c;
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background: #0a0705;
+  color: #f4eee3;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.mh-checkout-modal-open {
+  overflow: hidden;
+}
+
+body {
+  background:
+    radial-gradient(circle at 18% 45%, rgba(220, 130, 45, 0.28), transparent 38%),
+    radial-gradient(circle at 82% 35%, rgba(200, 110, 30, 0.22), transparent 45%),
+    radial-gradient(circle at 50% 85%, rgba(160, 80, 20, 0.25), transparent 50%),
+    radial-gradient(ellipse at 50% 0%, rgba(140, 75, 20, 0.35), transparent 60%),
+    linear-gradient(135deg, #070503 0%, #16100a 45%, #1c130b 70%, #060403 100%);
+  background-attachment: fixed;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.mh-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.mh-container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.mh-container-wide {
+  width: 100%;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+/* Auth Screen */
+.mh-auth-screen {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background:
+    linear-gradient(rgba(72, 47, 27, 0.42), rgba(42, 28, 17, 0.34)),
+    url("/fine-dining-alt.jpg") center center / cover no-repeat;
+}
+
+.auth-glass-card {
+  width: 100%;
+  max-width: 28rem;
+  border-radius: 1.5rem;
+  padding: 2rem;
+  background: rgba(20, 14, 10, 0.84);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(216, 179, 106, 0.35);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.85), inset 0 0 25px rgba(216, 179, 106, 0.05);
+}
+
+.auth-input-field {
+  background: rgba(10, 8, 6, 0.72);
+  border: 1px solid rgba(216, 179, 106, 0.32);
+  border-radius: 9999px;
+  color: #f7eedd;
+  display: flex;
+  align-items: center;
+  padding: 0.65rem 1rem;
+  position: relative;
+}
+
+.auth-input-field input {
+  background: transparent;
+  border: none;
+  outline: none;
+  width: 100%;
+  font-size: 0.875rem;
+  color: #f7eedd;
+}
+
+.auth-input-field input::placeholder {
+  color: #8d806c;
+}
+
+.auth-gold-button {
+  background: linear-gradient(180deg, #dfbe7d 0%, #a77b35 100%);
+  color: #1a1208;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  border: none;
+  box-shadow: 0 6px 20px rgba(167, 123, 53, 0.35);
+}
+
+.auth-gold-button:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f3d79b 0%, #bd8e44 100%);
+  box-shadow: 0 8px 25px rgba(216, 179, 106, 0.5);
+  transform: translateY(-1px);
+}
+
+.auth-choice-outline-button {
+  background: rgba(15, 11, 8, 0.72);
+  border: 1px solid rgba(216, 179, 106, 0.4);
+  color: #f0d69b;
+  font-weight: 600;
+}
+
+.auth-choice-outline-button:hover:not(:disabled) {
+  background: rgba(216, 179, 106, 0.14);
+  border-color: #d8b36a;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* Customer Website */
+.mh-website-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2rem 1.25rem;
+  background:
+    linear-gradient(rgba(52, 28, 13, 0.74), rgba(24, 14, 8, 0.82)),
+    url("/fine-dining-bg.jpg") center 58% / cover no-repeat;
+  background-attachment: fixed;
+}
+
+.mh-landing-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  margin-top: 2rem;
+}
+
+.mh-landing-nav button {
+  background: transparent;
+  border: none;
+  color: #c9b69a;
+  font-family: Georgia, serif;
+  font-size: clamp(0.875rem, 1.4vw, 1.2rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 0.6rem 0.75rem;
+}
+
+.mh-landing-nav button:hover {
+  color: #f0d69b;
+}
+
+.mh-gold-btn {
+  background: #c9b69a;
+  color: #21180f;
+  padding: 0.9rem 1.9rem;
+  border-radius: 0.5rem;
+  border: none;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.mh-gold-btn:hover:not(:disabled) {
+  background: #f0d69b;
+  transform: translateY(-1px);
+}
+
+/* POS / Ordering Header & Split Layout */
+.mh-pos-header {
+  background: rgba(12, 9, 6, 0.96);
+  border-bottom: 1px solid rgba(216, 179, 106, 0.45);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+  padding: 0.85rem 1rem;
+}
+
+.mh-pos-body {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 1.25rem;
+  padding: 1rem;
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+  background:
+    linear-gradient(rgba(24, 15, 8, 0.68), rgba(24, 15, 8, 0.72)),
+    url("/landing-fine-dining.jpg") center 54% / cover no-repeat;
+  background-attachment: fixed;
+}
+
+.mh-panel {
+  background: rgba(24, 19, 14, 0.94);
+  border: 1px solid var(--mh-line);
+  border-radius: 1rem;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.28);
+}
+
+.mh-menu-card {
+  background: linear-gradient(160deg, #211910, #15100b);
+  border: 1px solid rgba(216, 179, 106, 0.2);
+  border-radius: 0.95rem;
+  padding: 1.1rem;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.mh-menu-card:hover {
+  border-color: rgba(216, 179, 106, 0.6);
+  transform: translateY(-2px);
+}
+
+.mh-cart-sidebar {
+  width: 24rem;
+  flex-shrink: 0;
+  position: sticky;
+  top: 1rem;
+  height: fit-content;
+  max-height: calc(100vh - 2rem);
+  background: rgba(24, 19, 14, 0.95);
+  border: 1px solid var(--mh-line);
+  border-radius: 1rem;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.mh-cart-items {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mh-cart-summary {
+  flex: 0 0 auto;
+}
+
+/* Modals & Toasts */
+.mh-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.mh-modal-card {
+  background: #17120d;
+  border: 1px solid var(--mh-line);
+  border-radius: 1.25rem;
+  color: #f4eee3;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+  width: 100%;
+  max-width: 30rem;
+  padding: 1.5rem;
+}
+
+.mh-checkout-modal-card {
+  background:
+    linear-gradient(rgba(18, 12, 8, 0.82), rgba(18, 12, 8, 0.88)),
+    url("/fine-dining-alt.jpg") center 48% / cover no-repeat;
+  border-color: rgba(216, 179, 106, 0.42);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.82);
+}
+
+.mh-toast {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 400;
+  max-width: 24rem;
+  background: #17120d;
+  border: 1px solid rgba(216, 179, 106, 0.55);
+  color: #fef3c7;
+  border-radius: 0.85rem;
+  padding: 0.85rem 1.1rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+/* Grid & Responsive Helpers */
+.mh-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.mh-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 1024px) {
+  .mh-pos-body {
+    flex-direction: column;
+  }
+
+  .mh-cart-sidebar {
+    width: 100%;
+    position: static;
+    max-height: none;
+  }
+
+  .mh-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .mh-grid-2,
+  .mh-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #printable-receipt,
+  #printable-receipt * {
+    visibility: visible !important;
+  }
+
+  #printable-receipt {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    background: #ffffff;
+  }
+}
