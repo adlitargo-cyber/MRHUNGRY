@@ -364,6 +364,7 @@ export class App implements OnInit, OnDestroy {
   public readonly selectedPaymentMethod = signal<PaymentSelection>('Cash');
   public readonly submittingOrder = signal<boolean>(false);
   public readonly orderSubmittedAndSaved = signal<boolean>(false);
+  public readonly isRestoringXenditReceipt = signal<boolean>(false);
   public readonly receiptDateText = signal<string>('--/--/----');
   public readonly receiptOrderIdText = signal<string>('----');
   public readonly receiptOrderCodeText = signal<string>('MHK ---');
@@ -595,9 +596,25 @@ export class App implements OnInit, OnDestroy {
 
   public async ngOnInit(): Promise<void> {
     this.resDate = this.getLocalDateInputValue();
-    await this.loadProductsFromAPI();
-    await this.checkExistingUserSession();
-    await this.checkXenditReturnOnInit();
+    const url = new URL(window.location.href);
+    const isXenditReturn = ['xendit_status', 'xendit_refno', 'xendit_code']
+      .some(key => url.searchParams.has(key));
+
+    if (isXenditReturn) {
+      this.isRestoringXenditReceipt.set(true);
+      this.activeScreen.set('ordering');
+      try {
+        await this.checkExistingUserSession();
+        await this.checkXenditReturnOnInit();
+      } finally {
+        this.isRestoringXenditReceipt.set(false);
+      }
+      await this.loadProductsFromAPI();
+    } else {
+      await this.loadProductsFromAPI();
+      await this.checkExistingUserSession();
+    }
+
     this.customerDataRefreshTimer = setInterval(() => {
       if (document.visibilityState !== 'visible' || this.activeScreen() !== 'website') return;
       if (this.websitePage() === 'orders') {
@@ -827,20 +844,25 @@ export class App implements OnInit, OnDestroy {
       .some(key => url.searchParams.has(key));
     const saved = localStorage.getItem('mrHungryUserSession');
 
-    if (isXenditReturn && saved) {
-      try {
-        const parsed = JSON.parse(saved) as AuthUser;
-        if (parsed && parsed.username && !parsed.isGuest) {
-          this.currentUser.set(parsed);
-          return;
+    if (isXenditReturn) {
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved) as AuthUser;
+          if (parsed && parsed.username && !parsed.isGuest) {
+            this.currentUser.set(parsed);
+            return;
+          }
+          localStorage.removeItem('mrHungryUserSession');
+        } catch {
+          localStorage.removeItem('mrHungryUserSession');
         }
-      } catch {
-        localStorage.removeItem('mrHungryUserSession');
       }
-    } else {
-      localStorage.removeItem('mrHungryUserSession');
+
+      this.currentUser.set(null);
+      return;
     }
 
+    localStorage.removeItem('mrHungryUserSession');
     this.currentUser.set(null);
     this.stopQrCameraScanner();
     this.showAuthChoiceScreen();
@@ -920,12 +942,10 @@ export class App implements OnInit, OnDestroy {
         : ''
     );
 
-    if (this.currentUser() && !this.isGuest()) {
-      await this.openCustomerOrdersView();
-      await this.loadUserPointsAndVouchers();
-    }
-
     this.setCheckoutModalOpen(true);
+    if (this.currentUser() && !this.isGuest()) {
+      void this.loadUserPointsAndVouchers();
+    }
 
     if (effectiveStatus === 'Paid') {
       this.showToast(`Payment Paid via Xendit (${orderCode})!`, 'success');
@@ -1522,8 +1542,12 @@ export class App implements OnInit, OnDestroy {
 
   public closeCheckoutModal(): void {
     this.setCheckoutModalOpen(false);
-    if (this.orderSubmittedAndSaved() && !this.isGuest()) {
-      void this.openCustomerOrdersView();
+    if (this.orderSubmittedAndSaved()) {
+      if (this.currentUser() && !this.isGuest()) {
+        void this.openCustomerOrdersView();
+      } else if (!this.currentUser()) {
+        this.showAuthChoiceScreen();
+      }
     }
   }
 
@@ -1642,6 +1666,7 @@ export class App implements OnInit, OnDestroy {
       this.activeCart.set([]);
       this.selectedCartVoucherId.set(null);
       this.orderSubmittedAndSaved.set(true);
+      this.setCheckoutModalOpen(true);
       await this.loadUserPointsAndVouchers();
       this.showToast(`Order saved! Code: ${orderCode} (Cash — Pending)`, 'success');
     } catch (err: unknown) {

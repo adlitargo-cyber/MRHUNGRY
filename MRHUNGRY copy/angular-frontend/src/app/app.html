@@ -12,6 +12,16 @@
   </div>
 }
 
+@if (isRestoringXenditReceipt()) {
+  <div class="mh-modal-backdrop" role="status" aria-live="polite" style="z-index:500">
+    <div class="mh-modal-card" style="max-width:22rem;text-align:center">
+      <i class="fa-solid fa-spinner fa-spin" style="font-size:1.5rem;color:#fbbf24"></i>
+      <h2 style="margin:0.8rem 0 0.35rem;font-family:Georgia,serif">Preparing your receipt</h2>
+      <p style="margin:0;color:#a8a29e;font-size:0.85rem">Please wait while we retrieve your order details.</p>
+    </div>
+  </div>
+}
+
 <!-- 1. AUTH LANDING SCREEN -->
 @if (activeScreen() === 'auth') {
   <section class="mh-auth-screen" aria-label="MR HUNGRY KITCHEN Authentication Screen">
