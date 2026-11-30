@@ -1006,8 +1006,8 @@ app.post('/api/payments/xendit/init', async (req, res) => {
 
    const requestOrigin = String(req.headers.origin || '').trim();
    const frontendReturnUrl = (
-     (isAllowedFrontendOrigin(requestOrigin) && requestOrigin) ||
      process.env.FRONTEND_RETURN_URL ||
+     (isAllowedFrontendOrigin(requestOrigin) && requestOrigin) ||
      `http://localhost:${FRONTEND_PORT}`
    ).replace(/\/+$/, '');
 
@@ -1084,7 +1084,11 @@ app.get('/api/payments/xendit/mock-gateway', (req, res) => {
  const orderId = String(req.query.order_id || '');
  const code = String(req.query.code || '');
  const amount = String(req.query.amount || '0.00');
- const returnUrl = String(req.query.return_url || 'http://localhost:4200');
+ const returnUrl = String(
+   req.query.return_url ||
+   process.env.FRONTEND_RETURN_URL ||
+   `http://localhost:${FRONTEND_PORT}`
+ );
  const callbackBase = `${req.protocol}://${req.get('host')}/api/payments/xendit/return`;
 
  res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -1166,7 +1170,11 @@ async function processXenditStatusUpdate(params) {
 
 app.get('/api/payments/xendit/return', async (req, res) => {
  const frontendReturnUrl = (
-   String(req.query.return_url || process.env.FRONTEND_RETURN_URL || 'http://localhost:4200')
+   String(
+     req.query.return_url ||
+     process.env.FRONTEND_RETURN_URL ||
+     `http://localhost:${FRONTEND_PORT}`
+   )
  ).trim();
  try {
    const { mappedStatus, order, refno } = await processXenditStatusUpdate(req.query);
