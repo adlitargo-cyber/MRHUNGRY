@@ -44,12 +44,13 @@ app.use(express.static(FRONTEND_BUILD_DIRECTORY));
 
 
 // MySQL Database Connection Pool
+const databaseName = process.env.MYSQLDATABASE || process.env.DB_NAME || 'mr_hungry_kitchen';
 const db = mysql.createPool({
- host: process.env.DB_HOST || 'localhost',
- port: Number(process.env.DB_PORT || 3306),
- user: process.env.DB_USER || 'root',
- password: process.env.DB_PASSWORD !== undefined ? process.env.DB_PASSWORD : '',
- database: process.env.DB_NAME || 'mr_hungry_kitchen',
+ host: process.env.MYSQLHOST || process.env.DB_HOST || 'localhost',
+ port: Number(process.env.MYSQLPORT || process.env.DB_PORT || 3306),
+ user: process.env.MYSQLUSER || process.env.DB_USER || 'root',
+ password: process.env.MYSQLPASSWORD || process.env.DB_PASSWORD || '',
+ database: databaseName,
  waitForConnections: true,
  connectionLimit: 10,
  queueLimit: 0
@@ -93,10 +94,10 @@ function hasRealXenditCredentials() {
 // Test Database Connection & Ensure Schema Columns/Tables Exist
 db.getConnection(async (err, connection) => {
  if (err) {
-   console.error('Database connection failed: ', err.stack);
+   console.error('Database connection failed:', err.message);
    return;
  }
- console.log('Connected to MySQL database: mr_hungry_kitchen');
+ console.log(`Connected to MySQL database: ${databaseName}`);
  connection.release();
 
 
