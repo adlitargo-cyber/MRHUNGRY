@@ -2361,6 +2361,7 @@ export class App implements OnInit, OnDestroy {
           { is_archived: isArchived ? 1 : 0 }
         )
       );
+      const orderCode = data.order?.qr_code_hash || `MHK ${orderId}`;
       if (isArchived) {
         this.matchedOrder.set(null);
         this.manualOrderCode = '';
@@ -2368,10 +2369,10 @@ export class App implements OnInit, OnDestroy {
           Number(data.points_awarded_now) > 0
             ? ` (+${data.points_awarded_now} PTS awarded to customer!)`
             : '';
-        this.showToast(`Order #orderIdarchived.{ptsMsg}`, 'success');
+        this.showToast(`Order ${orderCode} archived.${ptsMsg}`, 'success');
       } else {
         if (data.order) this.matchedOrder.set(data.order);
-        this.showToast(`Order #${orderId} restored from archive.`, 'success');
+        this.showToast(`Order ${orderCode} restored from archive.`, 'success');
       }
       await this.loadArchivedOrders();
     } catch (err: unknown) {
