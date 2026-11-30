@@ -1571,6 +1571,7 @@ export class App implements OnInit, OnDestroy {
         quantity: i.quantity
       }))
     );
+    this.mobileCartOpen.set(false);
     this.setCheckoutModalOpen(true);
   }
 

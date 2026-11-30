@@ -1202,7 +1202,7 @@
         </div>
 
         <div style="display:flex;align-items:center;gap:0.65rem">
-          @if (!isGuest()) {
+          @if (!isGuest() && deviceMode() !== 'phone') {
             <button type="button" (click)="toggleMobileCart()" style="padding:0.4rem 0.75rem;border-radius:0.75rem;border:1px solid rgba(245,158,11,0.4);background:#19140f;color:#fde68a;font-size:0.75rem;font-weight:700">
               <i class="fa-solid fa-receipt" style="margin-right:0.25rem"></i>Cart ({{ cartCount() }})
             </button>
@@ -1311,6 +1311,11 @@
                 <span style="font-size:0.72rem;color:#b9aa91">{{ cartCount() }} item(s)</span>
               </div>
             </div>
+            @if (deviceMode() === 'phone') {
+              <button type="button" (click)="toggleMobileCart()" aria-label="Close cart" style="padding:0.35rem 0.55rem;border:1px solid rgba(216,179,106,0.25);border-radius:0.5rem;background:#14100c;color:#d6d3d1">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            }
           </div>
 
           @if (activeCart().length === 0) {
@@ -1379,11 +1384,25 @@
                 <i class="fa-solid fa-trash-can" style="margin-right:0.25rem"></i>Clear
               </button>
               <button type="button" (click)="openCheckoutModal()" style="width:100%;padding:0.75rem;border-radius:0.75rem;border:none;background:#c9a15b;color:#171009;font-size:0.82rem;font-weight:800">
-                <i class="fa-solid fa-qrcode" style="margin-right:0.35rem"></i>Checkout &amp; Generate Receipt
+                <i class="fa-solid fa-qrcode" style="margin-right:0.35rem"></i>{{ deviceMode() === 'phone' ? 'Pay Now' : 'Checkout & Generate Receipt' }}
               </button>
             </div>
           }
         </aside>
+      }
+
+      @if (!isGuest() && deviceMode() === 'phone') {
+        @if (mobileCartOpen()) {
+          <button type="button" class="mh-phone-cart-backdrop" (click)="toggleMobileCart()" aria-label="Close cart"></button>
+        } @else {
+          <button type="button" class="mh-phone-cart-trigger" (click)="toggleMobileCart()">
+            <span style="display:flex;align-items:center;gap:0.55rem">
+              <i class="fa-solid fa-basket-shopping"></i>
+              <span>Show Cart ({{ cartCount() }})</span>
+            </span>
+            <strong>&#8369;{{ cartTotals().finalTotal.toFixed(2) }}</strong>
+          </button>
+        }
       }
     </div>
   </div>
