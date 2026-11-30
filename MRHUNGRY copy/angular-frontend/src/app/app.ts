@@ -319,6 +319,7 @@ export class App implements OnInit, OnDestroy {
   public readonly activeScreen = signal<
     'auth' | 'website' | 'staff-admin' | 'ordering' | 'staff-password-required' | 'staff-password-change'
   >('auth');
+  public readonly deviceMode = signal<'phone' | 'laptop' | null>(null);
   public readonly authFormMode = signal<'choice' | 'login' | 'signup' | 'staff-signup'>('choice');
   public readonly websitePage = signal<'home' | 'menus' | 'contact' | 'reservations' | 'orders' | 'points'>('home');
   public readonly staffSection = signal<'menu' | 'reservations' | 'archived-orders'>('menu');
@@ -984,6 +985,16 @@ export class App implements OnInit, OnDestroy {
     this.generatedStaffPassword.set(null);
     this.staffAccessCode = '';
     this.activeScreen.set('auth');
+    this.authFormMode.set('choice');
+  }
+
+  public selectDevice(device: 'phone' | 'laptop'): void {
+    this.deviceMode.set(device);
+    this.authFormMode.set('choice');
+  }
+
+  public changeDeviceChoice(): void {
+    this.deviceMode.set(null);
     this.authFormMode.set('choice');
   }
 

@@ -388,6 +388,43 @@ button:disabled {
   }
 }
 
+.mh-auth-screen.mh-phone-layout {
+  padding: 0.75rem;
+}
+
+.mh-auth-screen.mh-phone-layout .auth-glass-card {
+  max-width: 24rem;
+  padding: 1.25rem;
+}
+
+.mh-shell.mh-phone-layout,
+.mh-website-shell.mh-phone-layout {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+}
+
+.mh-website-shell.mh-phone-layout {
+  padding: 1rem 0.75rem;
+}
+
+.mh-phone-layout .mh-pos-body {
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.mh-phone-layout .mh-cart-sidebar {
+  width: 100%;
+  position: static;
+  max-height: none;
+}
+
+.mh-phone-layout .mh-grid-2,
+.mh-phone-layout .mh-grid-3 {
+  grid-template-columns: 1fr;
+}
+
 @media print {
   body * {
     visibility: hidden !important;

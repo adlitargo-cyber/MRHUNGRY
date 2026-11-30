@@ -24,7 +24,7 @@
 
 <!-- 1. AUTH LANDING SCREEN -->
 @if (activeScreen() === 'auth') {
-  <section class="mh-auth-screen" aria-label="MR HUNGRY KITCHEN Authentication Screen">
+  <section class="mh-auth-screen" [class.mh-phone-layout]="deviceMode() === 'phone'" aria-label="MR HUNGRY KITCHEN Authentication Screen">
     <div class="auth-glass-card">
       <div style="text-align:center;margin-bottom:1.4rem">
         <div style="display:inline-flex;align-items:center;justify-content:center;width:3.5rem;height:3.5rem;color:#fcd34d;margin-bottom:0.35rem">
@@ -43,6 +43,31 @@
           <span style="width:5rem;height:1px;background:rgba(251,191,36,0.35)"></span>
         </div>
       </div>
+
+      @if (!deviceMode()) {
+        <div style="text-align:center">
+          <div style="margin-bottom:1.2rem">
+            <h2 style="margin:0;font-size:1.2rem;font-family:Georgia,serif;color:#fef3c7">What device are you using?</h2>
+            <p style="margin:0.35rem 0 0;font-size:0.78rem;color:#a8a29e">Choose a layout before you log in or sign up.</p>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.75rem">
+            <button type="button" (click)="selectDevice('phone')" class="auth-choice-outline-button" style="min-height:8rem;padding:1rem 0.75rem;border-radius:1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.55rem">
+              <i class="fa-solid fa-mobile-screen-button" style="font-size:1.65rem;color:#fcd34d"></i>
+              <span style="font-size:0.88rem;font-weight:700">Phone</span>
+              <span style="font-size:0.68rem;color:#a8a29e">Compact mobile layout</span>
+            </button>
+            <button type="button" (click)="selectDevice('laptop')" class="auth-choice-outline-button" style="min-height:8rem;padding:1rem 0.75rem;border-radius:1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.55rem">
+              <i class="fa-solid fa-laptop" style="font-size:1.65rem;color:#fcd34d"></i>
+              <span style="font-size:0.88rem;font-weight:700">Laptop</span>
+              <span style="font-size:0.68rem;color:#a8a29e">Full desktop layout</span>
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;padding:0.5rem 0.65rem;border-radius:0.65rem;background:rgba(245,158,11,0.08);font-size:0.72rem;color:#d6d3d1">
+          <span><i [class]="deviceMode() === 'phone' ? 'fa-solid fa-mobile-screen-button' : 'fa-solid fa-laptop'" style="margin-right:0.4rem;color:#fcd34d"></i>{{ deviceMode() === 'phone' ? 'Phone layout' : 'Laptop layout' }}</span>
+          <button type="button" (click)="changeDeviceChoice()" style="border:none;background:none;color:#fcd34d;font-size:0.7rem;font-weight:700">Change device</button>
+        </div>
 
       @if (authFormMode() === 'choice') {
         <div>
@@ -228,6 +253,7 @@
           Continue as Guest <i class="fa-solid fa-arrow-right" style="font-size:0.65rem;margin-left:0.25rem"></i>
         </button>
       </div>
+      }
     </div>
   </section>
 }
@@ -287,7 +313,7 @@
 
 <!-- 2. CUSTOMER WEBSITE VIEW -->
 @if (activeScreen() === 'website') {
-  <section class="mh-website-shell" aria-label="MR Hungry Kitchen website">
+  <section class="mh-website-shell" [class.mh-phone-layout]="deviceMode() === 'phone'" aria-label="MR Hungry Kitchen website">
     <div class="mh-container" style="flex:1;display:flex;flex-direction:column">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid rgba(253,230,138,0.2);padding-bottom:1.25rem">
         <div>
@@ -699,7 +725,7 @@
 
 <!-- 3. STAFF & ADMIN DASHBOARD VIEW -->
 @if (activeScreen() === 'staff-admin') {
-  <section class="mh-shell" aria-label="Staff and Admin Dashboard">
+  <section class="mh-shell" [class.mh-phone-layout]="deviceMode() === 'phone'" aria-label="Staff and Admin Dashboard">
     <div class="mh-container-wide" style="padding:1.5rem 1rem 3rem;display:flex;flex-direction:column;gap:1.5rem">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid rgba(245,158,11,0.3);padding-bottom:1.25rem">
         <div>
@@ -1158,7 +1184,7 @@
 
 <!-- 4. ORDERING MENU + CART VIEW -->
 @if (activeScreen() === 'ordering') {
-  <div class="mh-shell">
+  <div class="mh-shell" [class.mh-phone-layout]="deviceMode() === 'phone'">
     <header class="mh-pos-header">
       <div class="mh-container" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem">
         <div style="display:flex;align-items:center;gap:0.75rem">
