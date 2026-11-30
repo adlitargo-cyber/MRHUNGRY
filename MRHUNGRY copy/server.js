@@ -8,6 +8,7 @@ require('dotenv').config();
 
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5001;
 const FRONTEND_PORT = Number(process.env.FRONTEND_PORT || 4200);
 const CASHIER_SIGNUP_CODE = String(process.env.CASHIER_SIGNUP_CODE || 'MHK-STAFF-2026').trim();
