@@ -59,6 +59,7 @@ const db = mysql.createPool({
 
 
 const promiseDb = db.promise();
+const AUDIT_GENESIS_HASH = '0'.repeat(64);
 
 
 const VOUCHER_TIERS = {
@@ -83,6 +84,86 @@ function generateSystemPassword(length = 12) {
    password += chars[bytes[i] % chars.length];
  }
  return password;
+}
+
+function getAuditEntryHash(entry) {
+ return crypto.createHash('sha256').update(JSON.stringify(entry)).digest('hex');
+}
+
+async function writeAdminAuditEvent(req, event) {
+ const actorId = Number(req.body && req.body.audit_actor_id);
+ if (!Number.isInteger(actorId) || actorId <= 0) return;
+
+ const [users] = await promiseDb.query(
+   'SELECT user_id, username, role FROM users WHERE user_id = ? LIMIT 1',
+   [actorId]
+ );
+ const actor = users[0];
+ const actorRole = String(actor && actor.role || '').toLowerCase();
+ if (!actor || (actorRole !== 'admin' && actorRole !== 'owner')) return;
+
+ const connection = await promiseDb.getConnection();
+ let lockAcquired = false;
+ try {
+   const [lockRows] = await connection.query(
+     'SELECT GET_LOCK(?, 10) AS acquired',
+     ['mr_hungry_admin_audit_chain']
+   );
+   if (Number(lockRows[0].acquired) !== 1) {
+     throw new Error('Could not acquire the audit log chain lock');
+   }
+   lockAcquired = true;
+
+   const [latestRows] = await connection.query(
+     'SELECT entry_hash FROM admin_audit_logs ORDER BY audit_id DESC LIMIT 1'
+   );
+   const previousHash = latestRows.length ? latestRows[0].entry_hash : AUDIT_GENESIS_HASH;
+   const entry = {
+     actor_user_id: Number(actor.user_id),
+     actor_username: String(actor.username),
+     actor_role: actorRole,
+     action: event.action,
+     entity_type: event.entity_type,
+     entity_id: event.entity_id === undefined || event.entity_id === null ? null : String(event.entity_id),
+     description: event.description,
+     created_at: new Date().toISOString(),
+     previous_hash: previousHash
+   };
+   const entryHash = getAuditEntryHash(entry);
+   await connection.query(
+     `INSERT INTO admin_audit_logs
+       (actor_user_id, actor_username, actor_role, action, entity_type, entity_id, description, created_at, previous_hash, entry_hash)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     [
+       entry.actor_user_id,
+       entry.actor_username,
+       entry.actor_role,
+       entry.action,
+       entry.entity_type,
+       entry.entity_id,
+       entry.description,
+       entry.created_at,
+       entry.previous_hash,
+       entryHash
+     ]
+   );
+ } finally {
+   try {
+     if (lockAcquired) {
+       await connection.query('SELECT RELEASE_LOCK(?)', ['mr_hungry_admin_audit_chain']);
+     }
+   } finally {
+     connection.release();
+   }
+ }
+}
+
+async function recordAdminAuditEvent(req, event) {
+ try {
+   await writeAdminAuditEvent(req, event);
+ } catch (err) {
+   throw new Error(`Audit log write failed after the change was applied: ${err.message}`);
+ }
 }
 
 
@@ -183,6 +264,23 @@ db.getConnection(async (err, connection) => {
        claimed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
        used_at TIMESTAMP NULL,
        INDEX idx_vouchers_user (user_id)
+     )
+   `);
+
+   await promiseDb.query(`
+     CREATE TABLE IF NOT EXISTS admin_audit_logs (
+       audit_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+       actor_user_id INT NOT NULL,
+       actor_username VARCHAR(255) NOT NULL,
+       actor_role VARCHAR(24) NOT NULL,
+       action VARCHAR(100) NOT NULL,
+       entity_type VARCHAR(40) NOT NULL,
+       entity_id VARCHAR(64) NULL,
+       description TEXT NOT NULL,
+       created_at VARCHAR(30) NOT NULL,
+       previous_hash CHAR(64) NOT NULL,
+       entry_hash CHAR(64) NOT NULL,
+       INDEX idx_admin_audit_created_at (created_at)
      )
    `);
  } catch (schemaErr) {
@@ -345,6 +443,60 @@ app.get('/', (req, res) => {
  res.send('Mr. Hungry Kitchen API is running...');
 });
 
+app.get('/api/admin/audit-log', async (req, res) => {
+ const actorId = Number(req.query.user_id);
+ if (!Number.isInteger(actorId) || actorId <= 0) {
+   return res.status(401).json({ error: 'A valid admin account is required to view the audit log' });
+ }
+
+ try {
+   const [users] = await promiseDb.query(
+     'SELECT role FROM users WHERE user_id = ? LIMIT 1',
+     [actorId]
+   );
+   const role = String(users[0] && users[0].role || '').toLowerCase();
+   if (role !== 'admin' && role !== 'owner') {
+     return res.status(403).json({ error: 'Only admin accounts can view the audit log' });
+   }
+
+   const [rows] = await promiseDb.query(
+     `SELECT audit_id, actor_user_id, actor_username, actor_role, action, entity_type, entity_id,
+             description, created_at, previous_hash, entry_hash
+      FROM admin_audit_logs
+      ORDER BY audit_id ASC`
+   );
+   let previousHash = AUDIT_GENESIS_HASH;
+   let chainValid = true;
+   for (const row of rows) {
+     const entry = {
+       actor_user_id: Number(row.actor_user_id),
+       actor_username: String(row.actor_username),
+       actor_role: String(row.actor_role),
+       action: String(row.action),
+       entity_type: String(row.entity_type),
+       entity_id: row.entity_id === null ? null : String(row.entity_id),
+       description: String(row.description),
+       created_at: String(row.created_at),
+       previous_hash: String(row.previous_hash)
+     };
+     if (entry.previous_hash !== previousHash || getAuditEntryHash(entry) !== String(row.entry_hash)) {
+       chainValid = false;
+       break;
+     }
+     previousHash = String(row.entry_hash);
+   }
+
+   return res.json({
+     chain_valid: chainValid,
+     total_entries: rows.length,
+     entries: rows.slice(-100).reverse()
+   });
+ } catch (err) {
+   console.error('GET /api/admin/audit-log error:', err);
+   return res.status(500).json({ error: err.sqlMessage || 'Database error while fetching audit log' });
+ }
+});
+
 
 // 2. Get All Products (Menu Items)
 app.get('/api/products', async (req, res) => {
@@ -368,12 +520,27 @@ app.patch('/api/products/:id/availability', async (req, res) => {
  const { id } = req.params;
  const isAvailable = req.body.is_available ? 1 : 0;
  try {
+   const [products] = await promiseDb.query(
+     'SELECT name, is_available FROM products WHERE product_id = ? LIMIT 1',
+     [id]
+   );
+   if (products.length === 0) {
+     return res.status(404).json({ error: 'Menu item not found' });
+   }
    const [result] = await promiseDb.query(
      'UPDATE products SET is_available = ? WHERE product_id = ?',
      [isAvailable, id]
    );
-   if (result.affectedRows === 0) {
+   if (result.affectedRows === 0 && Number(products[0].is_available) !== isAvailable) {
      return res.status(404).json({ error: 'Menu item not found' });
+   }
+   if (Number(products[0].is_available) !== isAvailable) {
+     await recordAdminAuditEvent(req, {
+       action: 'Menu Item Availability Changed',
+       entity_type: 'menu_item',
+       entity_id: id,
+       description: `Marked "${products[0].name}" ${isAvailable ? 'available' : 'unavailable'}.`
+     });
    }
    return res.json({
      message: 'Availability updated',
@@ -382,7 +549,7 @@ app.patch('/api/products/:id/availability', async (req, res) => {
    });
  } catch (err) {
    console.error('PATCH /api/products/:id/availability error:', err);
-   return res.status(500).json({ error: err.sqlMessage || 'Database error while updating availability' });
+   return res.status(500).json({ error: err.sqlMessage || err.message || 'Database error while updating availability' });
  }
 });
 
@@ -404,6 +571,10 @@ app.patch('/api/products/:id', async (req, res) => {
 
 
  try {
+   const [products] = await promiseDb.query(
+     'SELECT name FROM products WHERE product_id = ? LIMIT 1',
+     [id]
+   );
    const [result] = await promiseDb.query(
      'UPDATE products SET name = ?, category_name = ?, description = ?, price = ?, is_available = ?, options_json = ?, option_limit = ? WHERE product_id = ?',
      [String(name).trim(), catVal, descVal, numericPrice.toFixed(2), availVal, optionsJson, limitVal, id]
@@ -411,6 +582,12 @@ app.patch('/api/products/:id', async (req, res) => {
    if (result.affectedRows === 0) {
      return res.status(404).json({ error: 'Menu item not found' });
    }
+   await recordAdminAuditEvent(req, {
+     action: 'Menu Item Updated',
+     entity_type: 'menu_item',
+     entity_id: id,
+     description: `Updated "${products[0].name}".`
+   });
    return res.json({
      message: 'Menu item updated',
      product_id: Number(id),
@@ -424,7 +601,7 @@ app.patch('/api/products/:id', async (req, res) => {
    });
  } catch (err) {
    console.error('PATCH /api/products/:id error:', err);
-   return res.status(500).json({ error: err.sqlMessage || 'Database error while updating menu item' });
+   return res.status(500).json({ error: err.sqlMessage || err.message || 'Database error while updating menu item' });
  }
 });
 
@@ -452,6 +629,7 @@ app.post('/api/products', async (req, res) => {
  const limitVal = Math.max(1, Number(option_limit) || 1);
 
  let savedImagePath = null;
+ let productCreated = false;
  try {
    let imageUrl = null;
    if (image) {
@@ -465,6 +643,13 @@ app.post('/api/products', async (req, res) => {
      'INSERT INTO products (sku, name, category_name, description, price, stock_quantity, is_available, options_json, option_limit, image_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
      [cleanSku, String(name).trim(), cleanCat, cleanDesc, numericPrice.toFixed(2), cleanStock, cleanAvail, optionsJson, limitVal, imageUrl]
    );
+   productCreated = true;
+   await recordAdminAuditEvent(req, {
+     action: 'Menu Item Added',
+     entity_type: 'menu_item',
+     entity_id: result.insertId,
+     description: `Added "${String(name).trim()}" to ${cleanCat}.`
+   });
    return res.status(201).json({
      message: 'Menu item added',
      product_id: result.insertId,
@@ -480,7 +665,7 @@ app.post('/api/products', async (req, res) => {
      image_url: imageUrl
    });
  } catch (err) {
-   if (savedImagePath) {
+   if (savedImagePath && !productCreated) {
      try {
        await fs.promises.unlink(savedImagePath);
      } catch (cleanupErr) {
@@ -490,7 +675,7 @@ app.post('/api/products', async (req, res) => {
      }
    }
    console.error('POST /api/products error:', err);
-   return res.status(500).json({ error: err.sqlMessage || 'Database error while adding menu item' });
+   return res.status(500).json({ error: err.sqlMessage || err.message || 'Database error while adding menu item' });
  }
 });
 
@@ -499,14 +684,24 @@ app.post('/api/products', async (req, res) => {
 app.delete('/api/products/:id', async (req, res) => {
  const { id } = req.params;
  try {
+   const [products] = await promiseDb.query(
+     'SELECT name FROM products WHERE product_id = ? LIMIT 1',
+     [id]
+   );
    const [result] = await promiseDb.query('DELETE FROM products WHERE product_id = ?', [id]);
    if (result.affectedRows === 0) {
      return res.status(404).json({ error: 'Menu item not found' });
    }
+   await recordAdminAuditEvent(req, {
+     action: 'Menu Item Deleted',
+     entity_type: 'menu_item',
+     entity_id: id,
+     description: `Deleted "${products[0].name}".`
+   });
    return res.json({ message: 'Menu item deleted', product_id: Number(id) });
  } catch (err) {
    console.error('DELETE /api/products/:id error:', err);
-   return res.status(500).json({ error: err.sqlMessage || 'Database error while deleting menu item' });
+   return res.status(500).json({ error: err.sqlMessage || err.message || 'Database error while deleting menu item' });
  }
 });
 
@@ -1304,6 +1499,7 @@ app.patch('/api/orders/:id/archive', async (req, res) => {
 
 
  const conn = await promiseDb.getConnection();
+ let transactionCommitted = false;
  try {
    await conn.beginTransaction();
 
@@ -1359,7 +1555,14 @@ app.patch('/api/orders/:id/archive', async (req, res) => {
 
 
    await conn.commit();
+   transactionCommitted = true;
 
+   await recordAdminAuditEvent(req, {
+     action: isArchived ? 'Order Archived' : 'Order Restored',
+     entity_type: 'order',
+     entity_id: orderId,
+     description: `${isArchived ? 'Archived' : 'Restored'} order #${orderId}.`
+   });
 
    const [updatedRows] = await promiseDb.query(
      `SELECT o.*, u.username
@@ -1378,9 +1581,11 @@ app.patch('/api/orders/:id/archive', async (req, res) => {
      order: hydrateOrderRow(updatedRows[0])
    });
  } catch (err) {
-   await conn.rollback();
+   if (!transactionCommitted) {
+     await conn.rollback();
+   }
    console.error('PATCH /api/orders/:id/archive error:', err);
-   return res.status(500).json({ error: err.sqlMessage || 'Database error while updating order archive status' });
+   return res.status(500).json({ error: err.sqlMessage || err.message || 'Database error while updating order archive status' });
  } finally {
    conn.release();
  }
@@ -1395,10 +1600,16 @@ app.delete('/api/orders/:id', async (req, res) => {
    if (result.affectedRows === 0) {
      return res.status(404).json({ error: 'Order not found' });
    }
+   await recordAdminAuditEvent(req, {
+     action: 'Order Deleted',
+     entity_type: 'order',
+     entity_id: id,
+     description: `Deleted order #${id}.`
+   });
    return res.json({ message: 'Order deleted', order_id: Number(id) });
  } catch (err) {
    console.error('DELETE /api/orders/:id error:', err);
-   return res.status(500).json({ error: err.sqlMessage || 'Database error while deleting order' });
+   return res.status(500).json({ error: err.sqlMessage || err.message || 'Database error while deleting order' });
  }
 });
 
@@ -1522,6 +1733,13 @@ app.patch('/api/reservations/:id/status', async (req, res) => {
    return res.status(400).json({ error: 'Invalid status value' });
  }
  try {
+   const [reservations] = await promiseDb.query(
+     'SELECT status FROM reservations WHERE reservation_id = ? LIMIT 1',
+     [id]
+   );
+   if (reservations.length === 0) {
+     return res.status(404).json({ error: 'Reservation not found' });
+   }
    const [result] = await promiseDb.query(
      'UPDATE reservations SET status = ? WHERE reservation_id = ?',
      [status, id]
@@ -1529,10 +1747,18 @@ app.patch('/api/reservations/:id/status', async (req, res) => {
    if (result.affectedRows === 0) {
      return res.status(404).json({ error: 'Reservation not found' });
    }
+   if (String(reservations[0].status) !== status) {
+     await recordAdminAuditEvent(req, {
+       action: 'Reservation Status Changed',
+       entity_type: 'reservation',
+       entity_id: id,
+       description: `Changed reservation #${id} from ${reservations[0].status} to ${status}.`
+     });
+   }
    return res.json({ message: `Reservation marked as ${status}`, reservation_id: Number(id), status });
  } catch (err) {
    console.error('PATCH /api/reservations/:id/status error:', err);
-   return res.status(500).json({ error: err.sqlMessage || 'Database error while updating status' });
+   return res.status(500).json({ error: err.sqlMessage || err.message || 'Database error while updating status' });
  }
 });
 
@@ -1542,12 +1768,27 @@ app.patch('/api/reservations/:id/archive', async (req, res) => {
  const { id } = req.params;
  const isArchived = req.body.is_archived ? 1 : 0;
  try {
+   const [reservations] = await promiseDb.query(
+     'SELECT is_archived FROM reservations WHERE reservation_id = ? LIMIT 1',
+     [id]
+   );
+   if (reservations.length === 0) {
+     return res.status(404).json({ error: 'Reservation not found' });
+   }
    const [result] = await promiseDb.query(
      'UPDATE reservations SET is_archived = ? WHERE reservation_id = ?',
      [isArchived, id]
    );
    if (result.affectedRows === 0) {
      return res.status(404).json({ error: 'Reservation not found' });
+   }
+   if (Number(reservations[0].is_archived) !== isArchived) {
+     await recordAdminAuditEvent(req, {
+       action: isArchived ? 'Reservation Archived' : 'Reservation Restored',
+       entity_type: 'reservation',
+       entity_id: id,
+       description: `${isArchived ? 'Archived' : 'Restored'} reservation #${id}.`
+     });
    }
    return res.json({
      message: isArchived ? 'Reservation archived' : 'Reservation restored',
@@ -1556,7 +1797,7 @@ app.patch('/api/reservations/:id/archive', async (req, res) => {
    });
  } catch (err) {
    console.error('PATCH /api/reservations/:id/archive error:', err);
-   return res.status(500).json({ error: err.sqlMessage || 'Database error while archiving reservation' });
+   return res.status(500).json({ error: err.sqlMessage || err.message || 'Database error while archiving reservation' });
  }
 });
 
@@ -1569,10 +1810,16 @@ app.delete('/api/reservations/:id', async (req, res) => {
    if (result.affectedRows === 0) {
      return res.status(404).json({ error: 'Reservation not found' });
    }
+   await recordAdminAuditEvent(req, {
+     action: 'Reservation Deleted',
+     entity_type: 'reservation',
+     entity_id: id,
+     description: `Deleted reservation #${id}.`
+   });
    return res.json({ message: 'Reservation deleted', reservation_id: Number(id) });
  } catch (err) {
    console.error('DELETE /api/reservations/:id error:', err);
-   return res.status(500).json({ error: err.sqlMessage || 'Database error while deleting reservation' });
+   return res.status(500).json({ error: err.sqlMessage || err.message || 'Database error while deleting reservation' });
  }
 });
 

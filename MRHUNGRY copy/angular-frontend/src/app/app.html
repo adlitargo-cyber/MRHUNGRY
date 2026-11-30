@@ -901,7 +901,7 @@
 
       <!-- Admin Controls -->
       @if (isAdminRole()) {
-        <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem">
           <button type="button" (click)="switchAdminSection('menu')" [style.background]="adminSection() === 'menu' ? '#f59e0b' : '#19140f'" [style.color]="adminSection() === 'menu' ? '#1c1917' : '#fde68a'" style="padding:0.65rem 1rem;border-radius:0.75rem;border:1px solid rgba(245,158,11,0.3);font-size:0.78rem;font-weight:700">
             Menu Management
           </button>
@@ -913,6 +913,9 @@
           </button>
           <button type="button" (click)="switchAdminSection('add')" [style.background]="adminSection() === 'add' ? '#f59e0b' : '#19140f'" [style.color]="adminSection() === 'add' ? '#1c1917' : '#fde68a'" style="padding:0.65rem 1rem;border-radius:0.75rem;border:1px solid rgba(245,158,11,0.3);font-size:0.78rem;font-weight:700">
             + Add New Dish
+          </button>
+          <button type="button" (click)="switchAdminSection('audit-log')" [style.background]="adminSection() === 'audit-log' ? '#f59e0b' : '#19140f'" [style.color]="adminSection() === 'audit-log' ? '#1c1917' : '#fde68a'" style="margin-left:0.55rem;padding:0.65rem 1rem;border-radius:0.75rem;border:1px solid rgba(245,158,11,0.3);font-size:0.78rem;font-weight:700">
+            <i class="fa-solid fa-clipboard-list" style="margin-right:0.3rem"></i>Audit Log
           </button>
         </div>
 
@@ -1035,6 +1038,60 @@
                 </div>
               }
             </div>
+          </div>
+        }
+
+        @if (adminSection() === 'audit-log') {
+          <div class="mh-panel" style="padding:1.5rem;display:flex;flex-direction:column;gap:0.85rem">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem">
+              <div>
+                <h3 style="margin:0;font-size:1.1rem;font-family:Georgia,serif;color:#fef3c7">Admin Audit Log</h3>
+                <p style="margin:0.25rem 0 0;font-size:0.72rem;color:#a8a29e">Chronological record of menu, order, and reservation changes.</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:0.5rem">
+                <span [style.color]="adminAuditLogChainValid() === true ? '#6ee7b7' : adminAuditLogChainValid() === false ? '#fca5a5' : '#a8a29e'" style="padding:0.35rem 0.6rem;border-radius:9999px;background:#14100c;border:1px solid rgba(245,158,11,0.2);font-size:0.68rem;font-weight:700">
+                  @if (adminAuditLogChainValid() === true) {
+                    <i class="fa-solid fa-circle-check" style="margin-right:0.25rem"></i>Chain verified &middot; {{ adminAuditLogTotalEntries() }} entries
+                  } @else if (adminAuditLogChainValid() === false) {
+                    <i class="fa-solid fa-triangle-exclamation" style="margin-right:0.25rem"></i>Chain verification failed
+                  } @else {
+                    Audit chain not verified
+                  }
+                </span>
+                <button type="button" (click)="loadAdminAuditLog()" [disabled]="adminAuditLogLoading()" style="padding:0.4rem 0.7rem;border-radius:0.65rem;border:1px solid rgba(245,158,11,0.35);background:#19140f;color:#fde68a;font-size:0.7rem;font-weight:700">
+                  <i class="fa-solid fa-rotate-right" [class.fa-spin]="adminAuditLogLoading()" style="margin-right:0.25rem"></i>{{ adminAuditLogLoading() ? 'Checking...' : 'Refresh & Verify' }}
+                </button>
+              </div>
+            </div>
+
+            @if (adminAuditLogError(); as auditError) {
+              <div role="alert" style="padding:0.75rem;border-radius:0.65rem;border:1px solid rgba(239,68,68,0.4);background:rgba(127,29,29,0.2);color:#fca5a5;font-size:0.78rem">
+                {{ auditError }}
+              </div>
+            } @else if (adminAuditLogLoading() && adminAuditLog().length === 0) {
+              <p style="margin:0;padding:1rem;text-align:center;color:#a8a29e;font-size:0.78rem">Loading audit history...</p>
+            } @else {
+              <div style="display:flex;flex-direction:column;gap:0.55rem">
+                @for (entry of adminAuditLog(); track entry.audit_id) {
+                  <article style="border-radius:0.75rem;border:1px solid rgba(245,158,11,0.16);background:#14100c;padding:0.8rem">
+                    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.35rem">
+                      <strong style="font-size:0.75rem;color:#fde68a">{{ entry.action }}</strong>
+                      <time [attr.datetime]="entry.created_at" style="font-size:0.65rem;color:#a8a29e">{{ entry.created_at | date:'medium' }}</time>
+                    </div>
+                    <p style="margin:0.35rem 0;font-size:0.68rem;color:#a8a29e">
+                      By <strong style="color:#d6d3d1">{{ entry.actor_username }}</strong> ({{ entry.actor_role }})
+                      &middot; {{ entry.entity_type }} {{ entry.entity_id ? '#' + entry.entity_id : '' }}
+                    </p>
+                    <p style="margin:0;padding:0.55rem 0.65rem;border-radius:0.55rem;background:rgba(0,0,0,0.35);font-size:0.72rem;color:#d6d3d1">
+                      <i class="fa-solid fa-arrow-right" style="margin-right:0.35rem;color:#fbbf24"></i>{{ entry.description }}
+                    </p>
+                  </article>
+                } @empty {
+                  <p style="margin:0;padding:1rem;text-align:center;color:#a8a29e;font-size:0.78rem">No admin changes recorded yet.</p>
+                }
+              </div>
+              <p style="margin:0;font-size:0.65rem;color:#78716c">Each entry is linked to the previous one with a SHA-256 hash. Refresh to check the stored chain.</p>
+            }
           </div>
         }
       }

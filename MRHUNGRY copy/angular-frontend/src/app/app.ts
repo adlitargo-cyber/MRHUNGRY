@@ -109,6 +109,20 @@ export interface PointsActivityEntry {
   timestampLabel: string;
 }
 
+export interface AdminAuditLogEntry {
+  audit_id: number;
+  actor_user_id: number;
+  actor_username: string;
+  actor_role: string;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  description: string;
+  created_at: string;
+  previous_hash: string;
+  entry_hash: string;
+}
+
 export type PaymentSelection = 'Cash' | 'Online';
 
 declare global {
@@ -308,7 +322,12 @@ export class App implements OnInit, OnDestroy {
   public readonly authFormMode = signal<'choice' | 'login' | 'signup' | 'staff-signup'>('choice');
   public readonly websitePage = signal<'home' | 'menus' | 'contact' | 'reservations' | 'orders' | 'points'>('home');
   public readonly staffSection = signal<'menu' | 'reservations' | 'archived-orders'>('menu');
-  public readonly adminSection = signal<'menu' | 'reservations' | 'archived-orders' | 'add'>('menu');
+  public readonly adminSection = signal<'menu' | 'reservations' | 'archived-orders' | 'add' | 'audit-log'>('menu');
+  public readonly adminAuditLog = signal<AdminAuditLogEntry[]>([]);
+  public readonly adminAuditLogTotalEntries = signal(0);
+  public readonly adminAuditLogChainValid = signal<boolean | null>(null);
+  public readonly adminAuditLogLoading = signal(false);
+  public readonly adminAuditLogError = signal<string | null>(null);
   public readonly pendingDeleteProduct = signal<MenuItem | null>(null);
   public readonly deletingAdminProductId = signal<number | null>(null);
 
@@ -447,6 +466,10 @@ export class App implements OnInit, OnDestroy {
     const r = this.roleLower();
     return r === 'admin' || r === 'owner';
   });
+
+  public readonly auditActorUserId = computed(() =>
+    this.isAdminRole() ? this.authenticatedUserId() : null
+  );
 
   public readonly availableVouchers = computed(() =>
     this.userVouchers().filter(v => String(v.status).toLowerCase() === 'available')
@@ -1998,12 +2021,44 @@ export class App implements OnInit, OnDestroy {
     }
   }
 
-  public switchAdminSection(section: 'menu' | 'reservations' | 'archived-orders' | 'add'): void {
+  public switchAdminSection(section: 'menu' | 'reservations' | 'archived-orders' | 'add' | 'audit-log'): void {
     this.adminSection.set(section);
     if (section === 'reservations') {
       void this.loadCashierReservations();
     } else if (section === 'archived-orders') {
       void this.loadArchivedOrders();
+    } else if (section === 'audit-log') {
+      void this.loadAdminAuditLog();
+    }
+  }
+
+  public async loadAdminAuditLog(): Promise<void> {
+    const userId = this.auditActorUserId();
+    if (!userId) {
+      this.adminAuditLogError.set('Only admin accounts can view the audit log.');
+      return;
+    }
+
+    this.adminAuditLogLoading.set(true);
+    this.adminAuditLogError.set(null);
+    try {
+      const result = await firstValueFrom(
+        this.http.get<{
+          chain_valid: boolean;
+          total_entries: number;
+          entries: AdminAuditLogEntry[];
+        }>(`${this.apiBaseUrl}/api/admin/audit-log?user_id=${encodeURIComponent(String(userId))}`)
+      );
+      this.adminAuditLog.set(result.entries || []);
+      this.adminAuditLogTotalEntries.set(Number(result.total_entries) || 0);
+      this.adminAuditLogChainValid.set(result.chain_valid);
+    } catch (err: unknown) {
+      this.adminAuditLogError.set(
+        (err as { error?: { error?: string } })?.error?.error || 'Could not load the admin audit log.'
+      );
+      this.adminAuditLogChainValid.set(null);
+    } finally {
+      this.adminAuditLogLoading.set(false);
     }
   }
 
@@ -2031,7 +2086,10 @@ export class App implements OnInit, OnDestroy {
   public async updateReservationStatus(reservationId: number, status: 'Accepted' | 'Rejected'): Promise<void> {
     try {
       await firstValueFrom(
-        this.http.patch(`${this.apiBaseUrl}/api/reservations/${encodeURIComponent(String(reservationId))}/status`, { status })
+        this.http.patch(`${this.apiBaseUrl}/api/reservations/${encodeURIComponent(String(reservationId))}/status`, {
+          status,
+          audit_actor_id: this.auditActorUserId()
+        })
       );
       this.showToast(`Reservation #${reservationId} updated to ${status}.`, 'success');
       await this.loadCashierReservations();
@@ -2046,7 +2104,8 @@ export class App implements OnInit, OnDestroy {
     try {
       await firstValueFrom(
         this.http.patch(`${this.apiBaseUrl}/api/reservations/${encodeURIComponent(String(reservationId))}/archive`, {
-          is_archived: isArchived
+          is_archived: isArchived,
+          audit_actor_id: this.auditActorUserId()
         })
       );
       this.showToast(
@@ -2063,7 +2122,10 @@ export class App implements OnInit, OnDestroy {
 
   public async deleteReservation(reservationId: number): Promise<void> {
     try {
-      await firstValueFrom(this.http.delete(`${this.apiBaseUrl}/api/reservations/${encodeURIComponent(String(reservationId))}`));
+      await firstValueFrom(this.http.delete(
+        `${this.apiBaseUrl}/api/reservations/${encodeURIComponent(String(reservationId))}`,
+        { body: { audit_actor_id: this.auditActorUserId() } }
+      ));
       this.showToast(`Reservation #${reservationId} deleted.`, 'success');
       await this.loadCashierReservations();
     } catch (err: unknown) {
@@ -2077,7 +2139,8 @@ export class App implements OnInit, OnDestroy {
     try {
       await firstValueFrom(
         this.http.patch(`${this.apiBaseUrl}/api/products/${encodeURIComponent(String(productId))}/availability`, {
-          is_available: isAvailable
+          is_available: isAvailable,
+          audit_actor_id: this.auditActorUserId()
         })
       );
       this.showToast(`Item marked as ${isAvailable ? 'Available' : 'Unavailable'}.`, 'success');
@@ -2114,7 +2177,8 @@ export class App implements OnInit, OnDestroy {
           price: newPrice,
           is_available: item.isAvailable ? 1 : 0,
           options: newOptions,
-          option_limit: newLimit
+          option_limit: newLimit,
+          audit_actor_id: this.auditActorUserId()
         })
       );
       this.showToast(`Updated ${item.name} (₱${newPrice.toFixed(2)}).`, 'success');
@@ -2146,7 +2210,10 @@ export class App implements OnInit, OnDestroy {
 
     this.deletingAdminProductId.set(item.id);
     try {
-      await firstValueFrom(this.http.delete(`${this.apiBaseUrl}/api/products/${encodeURIComponent(String(item.id))}`));
+      await firstValueFrom(this.http.delete(
+        `${this.apiBaseUrl}/api/products/${encodeURIComponent(String(item.id))}`,
+        { body: { audit_actor_id: this.auditActorUserId() } }
+      ));
       this.pendingDeleteProduct.set(null);
       this.showToast(`"${item.name}" deleted from the menu.`, 'success');
       await this.loadProductsFromAPI();
@@ -2187,7 +2254,8 @@ export class App implements OnInit, OnDestroy {
           options,
           option_limit,
           is_available: 1,
-          image_data: imageData
+          image_data: imageData,
+          audit_actor_id: this.auditActorUserId()
         })
       );
       this.adminNewName = '';
@@ -2383,7 +2451,7 @@ export class App implements OnInit, OnDestroy {
       const data = await firstValueFrom(
         this.http.patch<{ order?: KitchenOrder; points_awarded_now?: number; error?: string }>(
           `${this.apiBaseUrl}/api/orders/${encodeURIComponent(String(orderId))}/archive`,
-          { is_archived: isArchived ? 1 : 0 }
+          { is_archived: isArchived ? 1 : 0, audit_actor_id: this.auditActorUserId() }
         )
       );
       const orderCode = data.order?.qr_code_hash || `MHK ${orderId}`;
@@ -2410,7 +2478,10 @@ export class App implements OnInit, OnDestroy {
 
   public async deleteArchivedOrder(orderId: number): Promise<void> {
     try {
-      await firstValueFrom(this.http.delete(`${this.apiBaseUrl}/api/orders/${encodeURIComponent(String(orderId))}`));
+      await firstValueFrom(this.http.delete(
+        `${this.apiBaseUrl}/api/orders/${encodeURIComponent(String(orderId))}`,
+        { body: { audit_actor_id: this.auditActorUserId() } }
+      ));
       this.matchedOrder.set(null);
       this.showToast(`Order #${orderId} permanently deleted.`, 'success');
       await this.loadArchivedOrders();
