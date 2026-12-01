@@ -1629,6 +1629,26 @@ app.post('/api/reservations', async (req, res) => {
    return res.status(400).json({ error: 'Full name, phone, date, time, and guests are required' });
  }
 
+ const reservationDateText = String(reservation_date).trim();
+ const parsedReservationDate = new Date(`${reservationDateText}T00:00:00.000Z`);
+ if (
+   !/^\d{4}-\d{2}-\d{2}$/.test(reservationDateText) ||
+   Number.isNaN(parsedReservationDate.getTime()) ||
+   parsedReservationDate.toISOString().slice(0, 10) !== reservationDateText
+ ) {
+   return res.status(400).json({ error: 'Reservation date must be a valid date from today onward.' });
+ }
+
+ const manilaToday = new Intl.DateTimeFormat('en-CA', {
+   timeZone: 'Asia/Manila',
+   year: 'numeric',
+   month: '2-digit',
+   day: '2-digit'
+ }).format(new Date());
+ if (reservationDateText < manilaToday) {
+   return res.status(400).json({ error: 'Reservation date cannot be in the past. Choose today or a future date.' });
+ }
+
  const phoneDigits = String(phone || '').trim().replace(/-/g, '');
  if (!/^09\d{9}$/.test(phoneDigits)) {
    return res.status(400).json({
@@ -1665,7 +1685,7 @@ app.post('/api/reservations', async (req, res) => {
      numericUserId,
      String(full_name).trim(),
      formattedPhone,
-     reservation_date,
+     reservationDateText,
      reservation_time,
      Number(guests),
      notes ? String(notes).trim() : ''

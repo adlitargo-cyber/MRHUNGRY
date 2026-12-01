@@ -1805,10 +1805,15 @@ export class App implements OnInit, OnDestroy {
       this.showToast('Please log in to a customer account to make a reservation.', 'warning');
       return;
     }
-    if (!this.resDate) {
-      this.resDate = this.getLocalDateInputValue();
+    const today = this.getLocalDateInputValue();
+    if (!this.resDate || this.resDate < today) {
+      this.resDate = today;
     }
     this.reservationModalOpen.set(true);
+  }
+
+  public get minReservationDate(): string {
+    return this.getLocalDateInputValue();
   }
 
   private getLocalDateInputValue(date = new Date()): string {
@@ -1956,6 +1961,11 @@ export class App implements OnInit, OnDestroy {
 
     if (!full_name || !reservation_date || !reservation_time || !guests) {
       this.showToast('Please fill out all required fields', 'warning');
+      return;
+    }
+
+    if (reservation_date < this.minReservationDate) {
+      this.showToast('Choose a reservation date that is today or later.', 'warning');
       return;
     }
 

@@ -1644,7 +1644,7 @@
         <div class="mh-grid-3">
           <div>
             <label style="display:block;font-size:0.72rem;margin-bottom:0.25rem;color:#d6d3d1">Date</label>
-            <input type="date" [(ngModel)]="resDate" name="resDate" required style="width:100%;border-radius:0.7rem;border:1px solid #44403c;background:rgba(0,0,0,0.4);padding:0.55rem 0.65rem;font-size:0.78rem">
+            <input type="date" [(ngModel)]="resDate" [min]="minReservationDate" name="resDate" required style="width:100%;border-radius:0.7rem;border:1px solid #44403c;background:rgba(0,0,0,0.4);padding:0.55rem 0.65rem;font-size:0.78rem">
           </div>
           <div>
             <label style="display:block;font-size:0.72rem;margin-bottom:0.25rem;color:#d6d3d1">Time</label>
