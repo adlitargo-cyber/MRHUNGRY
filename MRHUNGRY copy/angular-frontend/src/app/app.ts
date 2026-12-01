@@ -367,6 +367,21 @@ export class App implements OnInit, OnDestroy {
 
   // Menu & filter state
   public readonly categories = signal<string[]>(['All']);
+  public readonly orderCategories = computed(() => [
+    'All',
+    'Best Sellers',
+    ...this.categories().filter(category => category !== 'All' && category !== 'Best Sellers')
+  ]);
+  private readonly bestSellerProductNames = new Set([
+    'creamycarbonara',
+    'cwsolo4pcs1flavor',
+    'classicgrilledliempoplate',
+    'tonkatsumeal',
+    'frenchfriesoverload',
+    'nachosoverload',
+    'mrhungrysupremequesadilla',
+    'chickenpopperswithrice'
+  ]);
   public readonly menuItems = signal<MenuItem[]>([]);
   public readonly selectedCategory = signal<string>('All');
   public readonly staffSelectedCategory = signal<string>('All');
@@ -592,7 +607,10 @@ export class App implements OnInit, OnDestroy {
     const cat = this.selectedCategory();
     const q = this.searchQuery().trim().toLowerCase();
     return this.menuItems().filter(item => {
-      const matchesCat = !cat || cat === 'All' || item.categoryName === cat;
+      const matchesCat =
+        !cat ||
+        cat === 'All' ||
+        (cat === 'Best Sellers' ? this.isBestSeller(item) : item.categoryName === cat);
       const matchesQuery =
         !q ||
         item.name.toLowerCase().includes(q) ||
@@ -837,7 +855,7 @@ export class App implements OnInit, OnDestroy {
       ];
       this.categories.set(['All', ...orderedCats]);
 
-      if (!this.categories().includes(this.selectedCategory())) {
+      if (!this.orderCategories().includes(this.selectedCategory())) {
         this.selectedCategory.set('All');
       }
       if (!this.categories().includes(this.staffSelectedCategory())) {
@@ -1412,6 +1430,10 @@ export class App implements OnInit, OnDestroy {
   }
 
   // Menu & Cart
+  public isBestSeller(item: MenuItem): boolean {
+    return this.bestSellerProductNames.has(item.name.toLowerCase().replace(/[^a-z0-9]/g, ''));
+  }
+
   public selectCategory(cat: string): void {
     this.selectedCategory.set(cat || 'All');
   }

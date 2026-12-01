@@ -269,6 +269,22 @@ button:disabled {
   gap: 0.85rem;
 }
 
+.mh-best-seller-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.16rem 0.45rem;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 9999px;
+  background: rgba(120, 53, 15, 0.35);
+  color: #fcd34d;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.035em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 .mh-menu-card-media {
   width: 100%;
   aspect-ratio: 16 / 9;

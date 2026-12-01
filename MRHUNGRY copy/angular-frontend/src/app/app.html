@@ -393,6 +393,9 @@
                   <div style="padding:1.15rem 1.25rem 0.65rem;display:flex;flex-direction:column;gap:0.45rem">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem">
                       <span style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#fbbf24">{{ item.categoryName }}</span>
+                      @if (isBestSeller(item)) {
+                        <span class="mh-best-seller-badge"><i class="fa-solid fa-star"></i> BEST SELLER</span>
+                      }
                     </div>
                     <div style="display:flex;align-items:baseline;justify-content:space-between;gap:0.5rem">
                       <h3 style="margin:0;font-size:1rem;font-weight:700;color:#fef3c7">{{ item.name }}</h3>
@@ -1234,7 +1237,7 @@
           </div>
 
           <div style="display:flex;gap:0.5rem;overflow-x:auto;padding-bottom:0.2rem">
-            @for (cat of categories(); track cat) {
+            @for (cat of orderCategories(); track cat) {
               <button type="button" (click)="selectCategory(cat)"
                 [style.background]="selectedCategory() === cat ? '#c9a15b' : '#1b1510'"
                 [style.color]="selectedCategory() === cat ? '#171009' : '#d6d3d1'"
@@ -1260,9 +1263,14 @@
 
                   <div style="padding:1rem 1rem 0.65rem">
                     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;margin-bottom:0.5rem">
-                      <span style="padding:0.15rem 0.5rem;font-size:0.65rem;font-weight:700;background:#302417;color:#d8bd83;border-radius:0.5rem">
-                        {{ item.categoryName }}
-                      </span>
+                      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:0.35rem">
+                        <span style="padding:0.15rem 0.5rem;font-size:0.65rem;font-weight:700;background:#302417;color:#d8bd83;border-radius:0.5rem">
+                          {{ item.categoryName }}
+                        </span>
+                        @if (isBestSeller(item)) {
+                          <span class="mh-best-seller-badge"><i class="fa-solid fa-star"></i> BEST SELLER</span>
+                        }
+                      </div>
                       <span style="color:#e8c27a;font-weight:800;font-size:1rem">
                         &#8369;{{ item.price.toFixed(2) }}
                       </span>
