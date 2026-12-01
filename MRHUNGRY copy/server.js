@@ -1529,7 +1529,7 @@ app.patch('/api/orders/:id/archive', async (req, res) => {
        `UPDATE orders
         SET is_archived = 1,
             status = 'Completed',
-            payment_status = CASE WHEN payment_status = 'Failed' THEN 'Failed' ELSE 'Paid' END,
+            payment_status = 'Paid',
             points_earned = ?,
              points_awarded = 1,
              qr_scanned = 1,
