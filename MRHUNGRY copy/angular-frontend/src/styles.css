@@ -338,6 +338,38 @@ button:disabled {
   box-shadow: 0 30px 70px rgba(0, 0, 0, 0.82);
 }
 
+.mh-modal-backdrop.mh-phone-layout {
+  padding: 0.5rem;
+}
+
+.mh-modal-backdrop.mh-phone-layout .mh-checkout-modal-card {
+  max-width: 32rem !important;
+  max-height: calc(100vh - 1rem) !important;
+  max-height: calc(100dvh - 1rem) !important;
+}
+
+.mh-modal-backdrop.mh-phone-layout .mh-checkout-modal-card > div:first-child {
+  padding: 0.75rem !important;
+}
+
+.mh-modal-backdrop.mh-phone-layout #printable-receipt {
+  padding: 0.75rem !important;
+}
+
+.mh-modal-backdrop.mh-phone-layout .mh-checkout-receipt {
+  padding: 0.85rem !important;
+}
+
+.mh-modal-backdrop.mh-phone-layout .mh-receipt-meta {
+  flex-wrap: wrap;
+  justify-content: flex-start !important;
+  gap: 0.25rem 0.75rem;
+}
+
+.mh-modal-backdrop.mh-phone-layout .mh-checkout-payment-methods {
+  grid-template-columns: 1fr !important;
+}
+
 .mh-toast {
   position: fixed;
   bottom: 1.5rem;

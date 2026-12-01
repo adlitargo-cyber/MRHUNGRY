@@ -320,6 +320,7 @@ export class App implements OnInit, OnDestroy {
     'auth' | 'website' | 'staff-admin' | 'ordering' | 'staff-password-required' | 'staff-password-change'
   >('auth');
   public readonly deviceMode = signal<'phone' | 'laptop' | null>(null);
+  private readonly pendingPaymentDeviceStorageKey = 'mrHungryPendingPaymentDeviceMode';
   public readonly authFormMode = signal<'choice' | 'login' | 'signup' | 'staff-signup'>('choice');
   public readonly websitePage = signal<'home' | 'menus' | 'contact' | 'reservations' | 'orders' | 'points'>('home');
   public readonly staffSection = signal<'menu' | 'reservations' | 'archived-orders'>('menu');
@@ -623,8 +624,13 @@ export class App implements OnInit, OnDestroy {
     const url = new URL(window.location.href);
     const isXenditReturn = ['xendit_status', 'xendit_refno', 'xendit_code']
       .some(key => url.searchParams.has(key));
+    const pendingPaymentDevice = sessionStorage.getItem(this.pendingPaymentDeviceStorageKey);
+    sessionStorage.removeItem(this.pendingPaymentDeviceStorageKey);
 
     if (isXenditReturn) {
+      if (pendingPaymentDevice === 'phone' || pendingPaymentDevice === 'laptop') {
+        this.deviceMode.set(pendingPaymentDevice);
+      }
       this.isRestoringXenditReceipt.set(true);
       this.activeScreen.set('ordering');
       try {
@@ -1693,6 +1699,10 @@ export class App implements OnInit, OnDestroy {
         this.activeCart.set([]);
         this.selectedCartVoucherId.set(null);
         this.showToast('Redirecting to Xendit (GCash / Maya)...', 'info');
+        const deviceMode = this.deviceMode();
+        if (deviceMode) {
+          sessionStorage.setItem(this.pendingPaymentDeviceStorageKey, deviceMode);
+        }
         window.location.href = redirectUrl;
         return;
       }
