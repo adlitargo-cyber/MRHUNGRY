@@ -485,6 +485,7 @@ button:disabled {
 
 .mh-website-shell.mh-phone-layout .mh-website-account > div {
   gap: 0.35rem !important;
+  margin-left: auto;
   font-size: 0.72rem !important;
 }
 
@@ -506,6 +507,11 @@ button:disabled {
   font-size: 0.7rem;
   letter-spacing: 0.06em;
   line-height: 1.3;
+}
+
+.mh-website-shell.mh-phone-layout .mh-landing-nav button:last-child {
+  grid-column: 1 / -1;
+  justify-self: center;
 }
 
 .mh-website-shell.mh-phone-layout .mh-website-home {
