@@ -563,6 +563,11 @@ button:disabled {
   padding-top: 0.75rem !important;
 }
 
+.mh-shell.mh-phone-layout .mh-dashboard-account-actions {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
 .mh-phone-layout .mh-pos-body {
   flex-direction: column;
   align-items: stretch;
