@@ -153,6 +153,7 @@ export class App implements OnInit, OnDestroy {
   private readonly http = inject(HttpClient);
   public readonly apiBaseUrl = API_BASE_URL;
   private customerDataRefreshTimer: ReturnType<typeof setInterval> | null = null;
+  private customerPointsRefreshTimer: ReturnType<typeof setInterval> | null = null;
   private refreshingCustomerOrders = false;
   private refreshingCustomerReservations = false;
 
@@ -653,6 +654,16 @@ export class App implements OnInit, OnDestroy {
         void this.refreshCustomerReservations(false);
       }
     }, 3000);
+    this.customerPointsRefreshTimer = setInterval(() => {
+      if (
+        document.visibilityState !== 'visible' ||
+        this.activeScreen() !== 'website' ||
+        this.isGuest()
+      ) {
+        return;
+      }
+      void this.loadUserPointsAndVouchers();
+    }, 10000);
   }
 
   public ngOnDestroy(): void {
@@ -660,6 +671,9 @@ export class App implements OnInit, OnDestroy {
     document.body.classList.remove('mh-checkout-modal-open');
     if (this.customerDataRefreshTimer) {
       clearInterval(this.customerDataRefreshTimer);
+    }
+    if (this.customerPointsRefreshTimer) {
+      clearInterval(this.customerPointsRefreshTimer);
     }
     if (this.toastTimer) {
       clearTimeout(this.toastTimer);
@@ -1737,7 +1751,10 @@ export class App implements OnInit, OnDestroy {
     }
     this.activeScreen.set('website');
     this.websitePage.set('orders');
-    await this.refreshCustomerOrders(true);
+    await Promise.all([
+      this.refreshCustomerOrders(true),
+      this.loadUserPointsAndVouchers()
+    ]);
   }
 
   private async refreshCustomerOrders(showError: boolean): Promise<void> {
