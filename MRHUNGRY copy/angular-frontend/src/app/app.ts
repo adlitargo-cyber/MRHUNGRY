@@ -154,6 +154,7 @@ export class App implements OnInit, OnDestroy {
   public readonly apiBaseUrl = API_BASE_URL;
   private customerDataRefreshTimer: ReturnType<typeof setInterval> | null = null;
   private customerPointsRefreshTimer: ReturnType<typeof setInterval> | null = null;
+  private refreshingReceiptPaymentStatus = false;
   private refreshingCustomerOrders = false;
   private refreshingCustomerReservations = false;
 
@@ -665,7 +666,11 @@ export class App implements OnInit, OnDestroy {
     }
 
     this.customerDataRefreshTimer = setInterval(() => {
-      if (document.visibilityState !== 'visible' || this.activeScreen() !== 'website') return;
+      if (document.visibilityState !== 'visible') return;
+      if (this.checkoutModalOpen() && this.orderSubmittedAndSaved()) {
+        void this.refreshOpenReceiptPaymentStatus();
+      }
+      if (this.activeScreen() !== 'website') return;
       if (this.websitePage() === 'orders') {
         void this.refreshCustomerOrders(false);
       } else if (this.websitePage() === 'reservations') {
@@ -1795,6 +1800,27 @@ export class App implements OnInit, OnDestroy {
       }
     } finally {
       this.refreshingCustomerOrders = false;
+    }
+  }
+
+  private async refreshOpenReceiptPaymentStatus(): Promise<void> {
+    if (this.refreshingReceiptPaymentStatus) return;
+    const orderCode = this.receiptOrderCodeText().trim();
+    if (!orderCode || orderCode === 'PENDING SAVE' || orderCode === 'MHK ---') return;
+
+    this.refreshingReceiptPaymentStatus = true;
+    try {
+      const data = await firstValueFrom(
+        this.http.get<{ order?: KitchenOrder; error?: string }>(
+          `${this.apiBaseUrl}/api/orders?code=${encodeURIComponent(orderCode)}`
+        )
+      );
+      if (!data.order || !this.checkoutModalOpen() || this.receiptOrderCodeText() !== orderCode) return;
+      this.receiptPaymentStatus.set(this.normalizePaymentStatus(data.order, 'Pending'));
+    } catch (err) {
+      console.error('Failed to refresh open receipt payment status:', err);
+    } finally {
+      this.refreshingReceiptPaymentStatus = false;
     }
   }
 
