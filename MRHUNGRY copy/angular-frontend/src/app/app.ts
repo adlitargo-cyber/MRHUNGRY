@@ -1805,10 +1805,7 @@ export class App implements OnInit, OnDestroy {
       this.showToast('Please log in to a customer account to make a reservation.', 'warning');
       return;
     }
-    const today = this.getLocalDateInputValue();
-    if (!this.resDate || this.resDate < today) {
-      this.resDate = today;
-    }
+    this.resDate = this.getLocalDateInputValue();
     this.reservationModalOpen.set(true);
   }
 
