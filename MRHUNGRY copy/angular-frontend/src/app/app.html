@@ -1220,7 +1220,7 @@
     <div class="mh-pos-body">
       <main class="mh-panel" style="flex:1;min-width:0;overflow:hidden;display:flex;flex-direction:column">
         <div style="padding:0.85rem;background:#17120d;border-bottom:1px solid var(--mh-line);display:flex;flex-direction:column;gap:0.75rem">
-          <div style="display:flex;gap:0.5rem;align-items:center">
+          <div class="mh-ordering-search-row" style="display:flex;gap:0.5rem;align-items:center">
             <input type="text" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" placeholder="Search menu items..."
               style="flex:1;background:#0e0b08;border:1px solid #554326;border-radius:0.75rem;padding:0.55rem 0.85rem;font-size:0.85rem;color:#f6ecdc;outline:none">
             <button type="button" (click)="loadProductsFromAPI()" style="padding:0.55rem 0.8rem;border-radius:0.75rem;border:1px solid rgba(245,158,11,0.4);background:#19140f;color:#fde68a;font-size:0.78rem;font-weight:700" title="Refresh Menu">

@@ -572,6 +572,23 @@ button:disabled {
   width: 100%;
 }
 
+.mh-phone-layout .mh-ordering-search-row {
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.mh-phone-layout .mh-ordering-search-row > input {
+  min-width: 6rem;
+}
+
+.mh-phone-layout .mh-ordering-search-row > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 0.5rem 0.65rem !important;
+  font-size: 0.72rem !important;
+}
+
 .mh-phone-layout .mh-pos-body > main {
   width: 100%;
 }
