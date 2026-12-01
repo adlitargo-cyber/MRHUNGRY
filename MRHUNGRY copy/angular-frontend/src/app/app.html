@@ -315,14 +315,14 @@
 @if (activeScreen() === 'website') {
   <section class="mh-website-shell" [class.mh-phone-layout]="deviceMode() === 'phone'" aria-label="MR Hungry Kitchen website">
     <div class="mh-container" style="flex:1;display:flex;flex-direction:column">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid rgba(253,230,138,0.2);padding-bottom:1.25rem">
-        <div>
+      <div class="mh-website-header" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid rgba(253,230,138,0.2);padding-bottom:1.25rem">
+        <div class="mh-website-brand">
           <div style="font-size:0.75rem;letter-spacing:0.35em;color:#fbbf24">WELCOME TO</div>
-          <div style="margin-top:0.25rem;font-size:1.45rem;font-weight:700;letter-spacing:0.16em;color:#fef3c7;font-family:Georgia,serif">MR HUNGRY KITCHEN</div>
+          <div class="mh-website-brand-title" style="margin-top:0.25rem;font-size:1.45rem;font-weight:700;letter-spacing:0.16em;color:#fef3c7;font-family:Georgia,serif">MR HUNGRY KITCHEN</div>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem">
-          <button type="button" (click)="openCustomerPointsView()" style="padding:0.4rem 0.85rem;border-radius:9999px;background:rgba(245,158,11,0.16);border:1px solid rgba(251,191,36,0.42);color:#fde68a;font-size:0.75rem;font-weight:700;display:flex;align-items:center;gap:0.4rem">
+        <div class="mh-website-account" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem">
+          <button type="button" class="mh-website-points-button" (click)="openCustomerPointsView()" style="padding:0.4rem 0.85rem;border-radius:9999px;background:rgba(245,158,11,0.16);border:1px solid rgba(251,191,36,0.42);color:#fde68a;font-size:0.75rem;font-weight:700;display:flex;align-items:center;gap:0.4rem">
             <i class="fa-solid fa-star" style="color:#fbbf24"></i>
             <span>{{ userPointsBalance() }} PTS</span>
           </button>
@@ -332,7 +332,7 @@
             </div>
             <span style="font-weight:600;color:#fef3c7">{{ currentUser()?.username || 'Customer' }}</span>
           </div>
-          <button type="button" (click)="promptLogout()" style="padding:0.4rem 0.8rem;border-radius:0.5rem;border:1px solid rgba(239,68,68,0.45);background:rgba(127,29,29,0.25);color:#fca5a5;font-size:0.75rem;font-weight:700;display:flex;align-items:center;gap:0.35rem">
+          <button type="button" class="mh-website-logout-button" (click)="promptLogout()" style="padding:0.4rem 0.8rem;border-radius:0.5rem;border:1px solid rgba(239,68,68,0.45);background:rgba(127,29,29,0.25);color:#fca5a5;font-size:0.75rem;font-weight:700;display:flex;align-items:center;gap:0.35rem">
             <i class="fa-solid fa-right-from-bracket"></i>
             <span>Log Out</span>
           </button>
@@ -348,15 +348,15 @@
       </nav>
 
       @if (websitePage() === 'home') {
-        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:3.5rem 0">
-          <div style="color:#fbbf24;font-size:0.82rem;letter-spacing:0.4em;margin-bottom:1.15rem">GOOD FOOD &bull; GOOD MOOD</div>
-          <h1 style="margin:0;font-size:clamp(2.25rem,5vw,4.25rem);color:#fef3c7;line-height:1.12;font-family:Georgia,serif">
+        <div class="mh-website-home" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:3.5rem 0">
+          <div class="mh-website-eyebrow" style="color:#fbbf24;font-size:0.82rem;letter-spacing:0.4em;margin-bottom:1.15rem">GOOD FOOD &bull; GOOD MOOD</div>
+          <h1 class="mh-website-hero-title" style="margin:0;font-size:clamp(2.25rem,5vw,4.25rem);color:#fef3c7;line-height:1.12;font-family:Georgia,serif">
             Satisfy Every<br><span style="font-style:italic;color:#c9b69a">Craving.</span>
           </h1>
-          <p style="margin:1.4rem auto 0;max-width:36rem;color:#d6d3d1;line-height:1.75;font-size:0.95rem">
+          <p class="mh-website-hero-description" style="margin:1.4rem auto 0;max-width:36rem;color:#d6d3d1;line-height:1.75;font-size:0.95rem">
             Discover your favorites, gather with friends, and enjoy delicious food at MR HUNGRY KITCHEN.
           </p>
-          <div style="margin-top:2.25rem">
+          <div class="mh-website-hero-cta" style="margin-top:2.25rem">
             <button type="button" class="mh-gold-btn" (click)="enterOrdering()">
               ORDER FOODS <span style="margin-left:0.4rem">&rarr;</span>
             </button>
@@ -365,7 +365,7 @@
       }
 
       @if (websitePage() === 'menus') {
-        <div style="flex:1;padding:2.5rem 0">
+        <div class="mh-website-page" style="flex:1;padding:2.5rem 0">
           <button type="button" (click)="showWebsitePage('home')" style="background:none;border:none;color:#fcd34d;font-size:0.85rem;margin-bottom:1.5rem">
             &larr; BACK TO HOME
           </button>
@@ -377,7 +377,7 @@
             @for (item of menuItems(); track item.id) {
               <article style="border-radius:0.85rem;border:1px solid rgba(253,230,138,0.2);background:#19140f;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between">
                 <div>
-                  <div class="mh-menu-card-media" style="position:relative;aspect-ratio:16/9;overflow:hidden;background:radial-gradient(circle at top,#2b2014,#120e0a);border-bottom:1px solid rgba(253,230,138,0.14);display:flex;align-items:center;justify-content:center">
+                  <div class="mh-menu-card-media" style="position:relative;overflow:hidden;background:radial-gradient(circle at top,#2b2014,#120e0a);border-bottom:1px solid rgba(253,230,138,0.14);display:flex;align-items:center;justify-content:center">
                     <i class="fa-solid fa-utensils" style="font-size:1.5rem;color:rgba(251,191,36,0.28)"></i>
                     @if (getMenuItemImage(item); as imgSrc) {
                       <img [src]="imgSrc" [alt]="item.name" loading="lazy" (error)="handleMenuImageError($event, item)"
@@ -419,7 +419,7 @@
       }
 
       @if (websitePage() === 'contact') {
-        <div style="flex:1;padding:2.5rem 0">
+        <div class="mh-website-page" style="flex:1;padding:2.5rem 0">
           <button type="button" (click)="showWebsitePage('home')" style="background:none;border:none;color:#fcd34d;font-size:0.85rem;margin-bottom:1.5rem">
             &larr; BACK TO HOME
           </button>
@@ -431,7 +431,7 @@
       }
 
       @if (websitePage() === 'reservations') {
-        <div style="flex:1;padding:2.5rem 0">
+        <div class="mh-website-page" style="flex:1;padding:2.5rem 0">
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.5rem">
             <div>
               <button type="button" (click)="showWebsitePage('home')" style="background:none;border:none;color:#fcd34d;font-size:0.85rem;margin-bottom:0.5rem;display:block">
@@ -474,7 +474,7 @@
       }
 
       @if (websitePage() === 'orders') {
-        <div style="flex:1;padding:2.5rem 0">
+        <div class="mh-website-page" style="flex:1;padding:2.5rem 0">
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.5rem">
             <div>
               <button type="button" (click)="showWebsitePage('home')" style="background:none;border:none;color:#fcd34d;font-size:0.85rem;margin-bottom:0.5rem;display:block">
@@ -539,7 +539,7 @@
       }
 
       @if (websitePage() === 'points') {
-        <div style="flex:1;padding:2.5rem 0;display:flex;flex-direction:column;gap:2rem">
+        <div class="mh-website-page" style="flex:1;padding:2.5rem 0;display:flex;flex-direction:column;gap:2rem">
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem">
             <div>
               <button type="button" (click)="showWebsitePage('home')" style="background:none;border:none;color:#fcd34d;font-size:0.85rem;margin-bottom:0.5rem;display:block">
@@ -717,7 +717,7 @@
       }
     </div>
 
-    <footer class="mh-container" style="border-top:1px solid rgba(253,230,138,0.2);padding-top:1.25rem;text-align:center;font-size:0.75rem;letter-spacing:0.08em;color:#78716c">
+    <footer class="mh-container mh-website-footer" style="border-top:1px solid rgba(253,230,138,0.2);padding-top:1.25rem;text-align:center;font-size:0.75rem;letter-spacing:0.08em;color:#78716c">
       MR HUNGRY KITCHEN &middot; GOOD FOOD, GOOD MOOD
     </footer>
   </section>
@@ -1250,7 +1250,7 @@
             @for (item of filteredMenu(); track item.id) {
               <div class="mh-menu-card" [style.opacity]="item.isAvailable ? '1' : '0.7'" style="overflow:hidden;padding:0;display:flex;flex-direction:column;justify-content:space-between">
                 <div>
-                  <div class="mh-menu-card-media" style="position:relative;aspect-ratio:16/9;overflow:hidden;background:radial-gradient(circle at top,#2b2014,#120e0a);border-bottom:1px solid rgba(216,179,106,0.18);display:flex;align-items:center;justify-content:center">
+                  <div class="mh-menu-card-media" style="position:relative;overflow:hidden;background:radial-gradient(circle at top,#2b2014,#120e0a);border-bottom:1px solid rgba(216,179,106,0.18);display:flex;align-items:center;justify-content:center">
                     <i class="fa-solid fa-utensils" style="font-size:1.5rem;color:rgba(251,191,36,0.28)"></i>
                     @if (getMenuItemImage(item); as imgSrc) {
                       <img [src]="imgSrc" [alt]="item.name" loading="lazy" (error)="handleMenuImageError($event, item)"
